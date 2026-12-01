@@ -1,5 +1,5 @@
 """GeoAgreste DroneTM — API Flask com persistência PostgreSQL."""
-import os, json
+import os, json, threading, time
 from datetime import datetime, timezone
 from functools import wraps
 from flask import Flask, jsonify, request, send_from_directory, session, redirect
@@ -7,13 +7,14 @@ from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from authlib.integrations.flask_client import OAuth
 from werkzeug.security import generate_password_hash, check_password_hash
+import requests
 import secrets
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, static_folder=None)
 app.config.update(
     SECRET_KEY=os.environ.get('SECRET_KEY') or os.urandom(32).hex(),
-    SQLALCHEMY_DATABASE_URI=(os.environ.get('DATABASE_URL', '').replace('postgres://', 'postgresql://', 1)),
+    SQLALCHEMY_DATABASE_URI=(os.environ.get('DATABASE_URL', '').replace('postgres://', 'postgresql+psycopg://', 1).replace('postgresql://', 'postgresql+psycopg://', 1)),
     SQLALCHEMY_TRACK_MODIFICATIONS=False,
     # Evita reutilizar conexões PostgreSQL que tenham sido encerradas ou
     # ficado inválidas enquanto a aplicação estava ociosa (Render).
@@ -38,6 +39,54 @@ cors_origins = [x.strip() for x in os.environ.get('CORS_ORIGINS', '*').split(','
 if cors_origins and cors_origins != ['*']:
     CORS(app, supports_credentials=True, resources={r'/api/*': {'origins': cors_origins}})
 db = SQLAlchemy(app)
+
+# Rotinas opcionais de Keep Alive (Render + Neon/PostgreSQL).
+# Cada rotina roda em uma thread daemon e pode ser ligada/desligada por variável de ambiente.
+_keep_alive_started = False
+_keep_alive_lock = threading.Lock()
+
+def _env_bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
+def _keep_alive_db_loop():
+    interval = max(60, int(os.environ.get('KEEP_ALIVE_DB_INTERVAL', '250')))
+    while True:
+        try:
+            with app.app_context():
+                with db.engine.connect() as conn:
+                    conn.execute(db.text('SELECT 1'))
+            app.logger.info('Keep Alive Neon: conexão PostgreSQL validada.')
+        except Exception:
+            app.logger.exception('Keep Alive Neon: falha ao consultar o PostgreSQL.')
+        time.sleep(interval)
+
+def _keep_alive_service_loop():
+    interval = max(60, int(os.environ.get('KEEP_ALIVE_INTERVAL', '450')))
+    timeout = max(3, min(30, int(os.environ.get('KEEP_ALIVE_TIMEOUT', '15'))))
+    url = os.environ.get('KEEP_ALIVE_URL', '').strip()
+    if not url:
+        app.logger.warning('Keep Alive Render habilitado, mas KEEP_ALIVE_URL não foi configurada.')
+        return
+    while True:
+        try:
+            response = requests.get(url, timeout=timeout)
+            app.logger.info('Keep Alive Render: HTTP %s em %s.', response.status_code, url)
+        except requests.RequestException:
+            app.logger.exception('Keep Alive Render: falha ao acessar %s.', url)
+        time.sleep(interval)
+
+def start_keep_alive_routines():
+    global _keep_alive_started
+    with _keep_alive_lock:
+        if _keep_alive_started:
+            return
+        _keep_alive_started = True
+        if _env_bool('KEEP_ALIVE_DB_ENABLED', False):
+            threading.Thread(target=_keep_alive_db_loop, name='neon-keep-alive', daemon=True).start()
+            app.logger.info('Keep Alive Neon ativado.')
+        if _env_bool('KEEP_ALIVE_ENABLED', False):
+            threading.Thread(target=_keep_alive_service_loop, name='render-keep-alive', daemon=True).start()
+            app.logger.info('Keep Alive Render ativado.')
 
 # Login Google (OpenID Connect). As credenciais ficam somente nas variáveis
 # de ambiente do Render, nunca no código-fonte.
@@ -124,6 +173,11 @@ def admin_required(fn):
 @app.get('/')
 def index():
     return send_from_directory(BASE_DIR, 'index.html')
+
+@app.get('/healthz')
+def healthz():
+    # Endpoint leve para o monitor externo manter o serviço web ativo.
+    return jsonify(status='ok', service='GeoAgreste DroneTM')
 
 @app.get('/api/health')
 def health():
@@ -285,6 +339,9 @@ with app.app_context():
         else:
             admin_user.role = 'admin'
         db.session.commit()
+
+# Inicia as rotinas somente depois da inicialização das tabelas.
+start_keep_alive_routines()
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('PORT', '5000')))
