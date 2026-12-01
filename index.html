@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GeoAgreste — Plataforma de Voo e Mapeamento Comunitário (v12)</title>
+<title>ComMapTEC — Planejamento de Voo Gratuito para Drone de Baixo Custo</title>
+<link rel="icon" type="image/png" href="logo-comMap.png">
+<link rel="apple-touch-icon" href="logo-comMap.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <!-- Leaflet CSS & JS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -31,8 +33,8 @@ button{cursor:pointer}
 /* Auth */
 .auth{height:100vh;display:grid;grid-template-columns:1fr 440px}
 .authHero{display:flex;flex-direction:column;justify-content:center;padding:60px;background:linear-gradient(135deg,#f0f5ff,#e3effe);overflow-y:auto}
-.logo{display:flex;gap:12px;align-items:center}
-.logoIcon{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#1769e0,#188754);color:#fff;display:grid;place-items:center;font-size:20px}
+.logo{display:flex;gap:16px;align-items:center}
+.logoImage{width:104px;height:104px;object-fit:contain;display:block;flex:0 0 auto}
 .heroTitle{font-size:36px;font-weight:950;line-height:1.1;max-width:700px;margin-top:20px;color:#0d233a}
 .heroText{color:#334155;max-width:650px;line-height:1.6;margin-top:12px;font-size:13px}
 .features{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:650px;margin-top:22px}
@@ -62,7 +64,7 @@ button{cursor:pointer}
 .app{height:100vh;display:flex;flex-direction:column}
 .top{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px}
 .brand{display:flex;gap:11px;align-items:center}
-.brandIcon{width:37px;height:37px;border-radius:10px;background:linear-gradient(135deg,#1769e0,#188754);color:#fff;display:grid;place-items:center}
+.brandImage{width:48px;height:48px;object-fit:contain;display:block;flex:0 0 auto}
 .brandName{font-size:14px;font-weight:950}
 .brandSub{font-size:10px;color:var(--muted)}
 .topRight{display:flex;align-items:center;gap:10px}
@@ -248,7 +250,7 @@ button{cursor:pointer}
 }
 
 @media(max-width:1100px){.paramGrid,.detailGrid{grid-template-columns:1fr}.choices,.projects{grid-template-columns:1fr 1fr}.auth{grid-template-columns:1fr}.authHero{display:none}}
-@media(max-width:700px){.projects{grid-template-columns:1fr}}
+@media(max-width:700px){.projects{grid-template-columns:1fr}.logoImage{width:82px;height:82px}.brandImage{width:42px;height:42px}}
 </style>
 </head>
 <body>
@@ -257,8 +259,8 @@ button{cursor:pointer}
 <div id="auth" class="auth">
   <div class="authHero">
     <div class="logo">
-      <div class="logoIcon"><i class="fa-solid fa-drone"></i></div>
-      <div><b>GEOAGRESTE</b><div style="font-size:10px;color:#6b7885">Engenharia Cartográfica & Missões RPA</div></div>
+      <img class="logoImage" src="logo-comMap.png" alt="Logo oficial ComMap — Colab Internacional">
+      <div><b>ComMap-TEC</b><div style="font-size:10px;color:#6b7885">Plano de Voo Gratuito para RPA</div></div>
     </div>
     
     <div class="heroTitle">Democratizando o Mapeamento e Aerolevantamento em Comunidades e Favelas do Brasil.</div>
@@ -335,8 +337,8 @@ button{cursor:pointer}
 <div id="app" class="app hidden">
   <header class="top">
     <div class="brand" style="cursor:pointer" onclick="openDash()">
-      <div class="brandIcon"><i class="fa-solid fa-drone"></i></div>
-      <div><div class="brandName">GEOAGRESTE</div><div class="brandSub">Engenharia Cartográfica & Comunidades</div></div>
+      <img class="brandImage" src="logo-comMap.png" alt="Logo oficial ComMap — Colab Internacional">
+      <div><div class="brandName">ComMap-TEC</div><div class="brandSub">Plano de Voo Gratuito para RPA</div></div>
     </div>
     <div class="topRight">
       <span id="roleBadge" class="roleBadge user">Usuário</span>
@@ -1193,7 +1195,7 @@ function downloadMission(id, exportType){
     {name: 'doc.kml', data: kmlContent}
   ]);
 
-  const safeName = (p.name || 'GeoAgreste').replace(/[^a-z0-9_-]/gi, '_');
+  const safeName = (p.name || 'ComMap-TEC').replace(/[^a-z0-9_-]/gi, '_');
   download(blob, `${safeName}${fileSuffix}.kmz`);
   toast(`Arquivo ${exportType.toUpperCase()} (.KMZ) exportado para o RC!`);
 }
@@ -1989,7 +1991,7 @@ function printARO(id){
       <div style="background:linear-gradient(135deg,#0d3b66,#1769e0); color:#ffffff; padding:14px 18px; border-radius:8px; margin-bottom:14px; text-align:center;">
         <h2 style="margin:0; font-size:15pt; font-weight:bold;">AVALIAÇÃO DE RISCO OPERACIONAL – COMUNIDADES E RPA</h2>
         <div style="font-size:9.5pt; font-weight:bold; margin-top:4px; opacity:0.95;">Base normativa: RBAC-E n° 94 | IS E94-003 – ANAC</div>
-        <div style="font-size:10pt; margin-top:3px; font-style:italic; opacity:0.9;">GeoAgreste Engenharia Cartográfica</div>
+        <div style="font-size:10pt; margin-top:3px; font-style:italic; opacity:0.9;">ComMap-TEC</div>
       </div>
 
       <div style="margin-bottom:10px; font-size:9.5pt;">
