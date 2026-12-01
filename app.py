@@ -174,6 +174,12 @@ def admin_required(fn):
 def index():
     return send_from_directory(BASE_DIR, 'index.html')
 
+@app.get('/logo-comMap.png')
+def logo_com_map():
+    # O Flask foi iniciado com static_folder=None; esta rota publica
+    # explicitamente a logo oficial armazenada ao lado do index.html.
+    return send_from_directory(BASE_DIR, 'logo-comMap.png', mimetype='image/png')
+
 @app.get('/healthz')
 def healthz():
     # Endpoint leve para o monitor externo manter o serviço web ativo.
